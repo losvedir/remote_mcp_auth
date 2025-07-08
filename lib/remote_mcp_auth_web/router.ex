@@ -1,6 +1,17 @@
 defmodule RemoteMcpAuthWeb.Router do
   use RemoteMcpAuthWeb, :router
 
+  require Logger
+
+  def log_request(conn, _) do
+    IO.puts("\n\n\n")
+    IO.inspect("#{conn.method} #{conn.request_path}", label: "path")
+    IO.inspect(conn.req_headers, label: "headers")
+    IO.inspect(conn.params, label: "params")
+
+    conn
+  end
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -11,13 +22,27 @@ defmodule RemoteMcpAuthWeb.Router do
   end
 
   pipeline :api do
-    plug :accepts, ["json"]
+    plug :log_request
+    plug :accepts, ["json", "sse", "html"]
+  end
+
+  scope "/", RemoteMcpAuthWeb do
+    pipe_through :api
+
+    get "/mcp", PageController, :mcp_get
+    post "/mcp", PageController, :mcp_post
+    delete "/mcp", PageController, :mcp_delete
+
+    post "/register_oauth_client", PageController, :register_oauth_client
+    get "/authorize_oauth_client", PageController, :authorize_oauth_client
+    get "/.well-known/oauth-authorization-server", PageController, :well_known_server
+    get "/.well-known/oauth-protected-resource", PageController, :well_known_resource
+
+    post "/oauth_token", PageController, :oauth_token
   end
 
   scope "/", RemoteMcpAuthWeb do
     pipe_through :browser
-
-    get "/", PageController, :home
   end
 
   # Other scopes may use custom stacks.
