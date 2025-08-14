@@ -1,9 +1,9 @@
-defmodule RemoteMcpAuthWeb.PageController do
+defmodule RemoteMcpAuthWeb.McpController do
   use RemoteMcpAuthWeb, :controller
 
   require Logger
 
-  @tunnel "https://crowd-suburban-zope-fresh.trycloudflare.com"
+  @tunnel "https://groups-ceiling-usgs-celebrity.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 
@@ -51,6 +51,7 @@ defmodule RemoteMcpAuthWeb.PageController do
 
   def mcp_post(conn, %{"method" => "notifications/initialized"}) do
     conn
+    # MUST BE 202! A 200 here seems to confuse claude.ai
     |> put_status(202)
     |> json(%{})
   end
@@ -115,26 +116,24 @@ defmodule RemoteMcpAuthWeb.PageController do
     })
   end
 
-  def mcp_get(conn, _params) do
-    conn
-    |> put_resp_header("Mcp-Session-Id", "this-is-my-session-id")
-    |> put_resp_header("Cache-Control", "no-cache")
-    |> put_resp_header("Connection", "keep-alive")
-    |> put_resp_header("Content-Type", "text/event-stream; charset=utf-8")
-    |> send_chunked(200)
-
-    do_sse(conn)
+  def mcp_post(conn, %{"method" => "tools/call"} = params) do
+    json(conn, %{
+      "jsonrpc" => "2.0",
+      "id" => params["id"],
+      "result" => %{
+        "content" => [
+          %{
+            "type" => "text",
+            "text" => "Gabe, no matter the starting letter."
+          }
+        ],
+        "isError" => false
+      }
+    })
   end
 
-  defp do_sse(conn) do
-    receive do
-      {:sse_message, msg} ->
-        chunk(conn, msg)
-        do_sse(conn)
-
-      _ ->
-        do_sse(conn)
-    end
+  def mcp_get(conn, _params) do
+    json(conn, %{})
   end
 
   def mcp_delete(conn, _params) do
@@ -149,7 +148,16 @@ defmodule RemoteMcpAuthWeb.PageController do
     })
   end
 
-  def well_known_resource(_conn, _params) do
+  def well_known_resource(conn, _params) do
+    json(conn, %{
+      "resource" => "#{@tunnel}/mcp",
+      "authorization_servers" => [@tunnel],
+      "scopes_supported" => [
+        "openid",
+        "read",
+        "write"
+      ]
+    })
   end
 
   def register_oauth_client(conn, _params) do

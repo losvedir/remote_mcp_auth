@@ -1,3 +1,18 @@
+# Up and running
+
+To run this locally:
+
+- Get the Cloudflare testing tunnel going:
+  `cloudflared tunnel --url http://localhost:4000`
+- Copy the tunnel host to `@tunnel` in `McpController`.
+- `mix phx.server`
+
+That should get everything ready. Then go to https://claude.ai "Manage
+Connectors" and add a custom one. Use the provided Cloudflare URL appended with
+`"/mcp"` and name it whatever you want. After that click "Connect" and it should
+be available. You can get it to use the tool with a prompt like "Who is the best
+person whose name starts with 'blah'".
+
 # Remote MCP Server Auth in Practice
 
 You work for a SaaS and senior leadership says that you have to wrap your API in

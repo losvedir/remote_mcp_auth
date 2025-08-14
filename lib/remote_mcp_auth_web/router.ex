@@ -29,16 +29,16 @@ defmodule RemoteMcpAuthWeb.Router do
   scope "/", RemoteMcpAuthWeb do
     pipe_through :api
 
-    get "/mcp", PageController, :mcp_get
-    post "/mcp", PageController, :mcp_post
-    delete "/mcp", PageController, :mcp_delete
+    get "/mcp", McpController, :mcp_get
+    post "/mcp", McpController, :mcp_post
+    delete "/mcp", McpController, :mcp_delete
 
-    post "/register_oauth_client", PageController, :register_oauth_client
-    get "/authorize_oauth_client", PageController, :authorize_oauth_client
-    get "/.well-known/oauth-authorization-server", PageController, :well_known_server
-    get "/.well-known/oauth-protected-resource", PageController, :well_known_resource
+    post "/register_oauth_client", McpController, :register_oauth_client
+    get "/authorize_oauth_client", McpController, :authorize_oauth_client
+    get "/.well-known/oauth-authorization-server", McpController, :well_known_server
+    get "/.well-known/oauth-protected-resource", McpController, :well_known_resource
 
-    post "/oauth_token", PageController, :oauth_token
+    post "/oauth_token", McpController, :oauth_token
   end
 
   scope "/", RemoteMcpAuthWeb do
