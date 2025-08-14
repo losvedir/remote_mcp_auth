@@ -3,7 +3,7 @@ defmodule RemoteMcpAuthWeb.PageController do
 
   require Logger
 
-  @tunnel "https://typically-advocate-down-organizational.trycloudflare.com"
+  @tunnel "https://crowd-suburban-zope-fresh.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 
@@ -29,21 +29,21 @@ defmodule RemoteMcpAuthWeb.PageController do
 
   def mcp_post(conn, %{"method" => "initialize"} = params) do
     conn
-    |> put_resp_header(
-      "Mcp-Session-Id",
-      :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
-    )
+    |> put_status(200)
     |> json(%{
       "jsonrpc" => "2.0",
       "id" => params["id"],
       "result" => %{
         "protocolVersion" => "2025-06-18",
         "capabilities" => %{
-          "tools" => %{}
+          "experimental" => %{},
+          "prompts" => %{"listChanged" => true},
+          "resources" => %{"subscribe" => false, "listChanged" => true},
+          "tools" => %{"listChanged" => true}
         },
         "serverInfo" => %{
-          "name" => "My Test Server",
-          "version" => "1.0.0"
+          "name" => "Best Person Looker Upper",
+          "version" => "1.10.1"
         }
       }
     })
@@ -56,33 +56,9 @@ defmodule RemoteMcpAuthWeb.PageController do
   end
 
   def mcp_post(conn, %{"method" => "tools/list"} = params) do
-    # resp = %{
-    #   "jsonrpc" => "2.0",
-    #   "id" => params["id"],
-    #   "result" => %{
-    #     "tools" => [
-    #       %{
-    #         "name" => "Best Person Looker-upper",
-    #         "title" => "Or maybe the title goes here",
-    #         "description" => "Helps the agent identify who the best person is.",
-    #         "inputSchema" => %{
-    #           "type" => "object",
-    #           "properties" => %{
-    #             "startsWith" => %{"type" => "string"}
-    #           },
-    #           "required" => ["startsWith"]
-    #         },
-    #         "annotations" => %{
-    #           "title" => "Title for Best Person Looker-upper"
-    #         }
-    #       }
-    #     ]
-    #   }
-    # }
-
     json(conn, %{
       "jsonrpc" => "2.0",
-      "id" => 1,
+      "id" => params["id"],
       "result" => %{
         "tools" => [
           %{
@@ -115,8 +91,6 @@ defmodule RemoteMcpAuthWeb.PageController do
         ]
       }
     })
-
-    # json(conn, %{})
   end
 
   def mcp_post(conn, %{"method" => "prompts/list"} = params) do
