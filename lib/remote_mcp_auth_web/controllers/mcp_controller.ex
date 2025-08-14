@@ -3,7 +3,7 @@ defmodule RemoteMcpAuthWeb.McpController do
 
   require Logger
 
-  @tunnel "https://groups-ceiling-usgs-celebrity.trycloudflare.com"
+  @tunnel "https://s-thinks-luis-roads.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 

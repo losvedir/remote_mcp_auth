@@ -13,6 +13,8 @@ Connectors" and add a custom one. Use the provided Cloudflare URL appended with
 be available. You can get it to use the tool with a prompt like "Who is the best
 person whose name starts with 'blah'".
 
+![Screenshot of working Claude integration](img/claude_connected.png)
+
 # Remote MCP Server Auth in Practice
 
 You work for a SaaS and senior leadership says that you have to wrap your API in
