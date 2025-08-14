@@ -3,7 +3,7 @@ defmodule RemoteMcpAuthWeb.PageController do
 
   require Logger
 
-  @tunnel "https://bunny-florists-auburn-adaptation.trycloudflare.com"
+  @tunnel "https://typically-advocate-down-organizational.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 
@@ -37,7 +37,7 @@ defmodule RemoteMcpAuthWeb.PageController do
       "jsonrpc" => "2.0",
       "id" => params["id"],
       "result" => %{
-        "protocolVersion" => "2024-11-05",
+        "protocolVersion" => "2025-06-18",
         "capabilities" => %{
           "tools" => %{}
         },
@@ -50,34 +50,73 @@ defmodule RemoteMcpAuthWeb.PageController do
   end
 
   def mcp_post(conn, %{"method" => "notifications/initialized"}) do
-    json(conn, %{})
+    conn
+    |> put_status(202)
+    |> json(%{})
   end
 
   def mcp_post(conn, %{"method" => "tools/list"} = params) do
-    conn
-    |> json(%{
+    # resp = %{
+    #   "jsonrpc" => "2.0",
+    #   "id" => params["id"],
+    #   "result" => %{
+    #     "tools" => [
+    #       %{
+    #         "name" => "Best Person Looker-upper",
+    #         "title" => "Or maybe the title goes here",
+    #         "description" => "Helps the agent identify who the best person is.",
+    #         "inputSchema" => %{
+    #           "type" => "object",
+    #           "properties" => %{
+    #             "startsWith" => %{"type" => "string"}
+    #           },
+    #           "required" => ["startsWith"]
+    #         },
+    #         "annotations" => %{
+    #           "title" => "Title for Best Person Looker-upper"
+    #         }
+    #       }
+    #     ]
+    #   }
+    # }
+
+    json(conn, %{
       "jsonrpc" => "2.0",
-      "id" => params["id"],
+      "id" => 1,
       "result" => %{
         "tools" => [
           %{
-            "name" => "Best Person Looker-upper",
-            "title" => "Or maybe the title goes here",
-            "description" => "Helps the agent identify who the best person is.",
+            "name" => "best_person",
+            "description" =>
+              "Returns the best person whose name begins with the provided string (or not)",
             "inputSchema" => %{
-              "type" => "object",
               "properties" => %{
-                "startsWith" => %{"type" => "string"}
+                "text" => %{
+                  "title" => "Text",
+                  "type" => "string"
+                }
               },
-              "required" => ["startsWith"]
+              "required" => ["text"],
+              "type" => "object"
             },
-            "annotations" => %{
-              "title" => "Title for Best Person Looker-upper"
+            "outputSchema" => %{
+              "properties" => %{
+                "result" => %{
+                  "title" => "Result",
+                  "type" => "string"
+                }
+              },
+              "required" => ["result"],
+              "title" => "_WrappedResult",
+              "type" => "object",
+              "x-fastmcp-wrap-result" => true
             }
           }
         ]
       }
     })
+
+    # json(conn, %{})
   end
 
   def mcp_post(conn, %{"method" => "prompts/list"} = params) do
