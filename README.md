@@ -326,3 +326,15 @@ The tool schema is
 Note that Claude seems to _save_ these tools to the given client (MCP host /
 address maybe?). If you change them later, when you re-connect, it won't refetch
 them.
+
+## ChatGPT
+
+```
+[info] GET /.well-known/oauth-protected-resource/mcp
+[info] GET /.well-known/oauth-authorization-server/mcp
+[info] GET /.well-known/openid-configuration/mcp
+[info] GET /mcp/.well-known/openid-configuration
+[info] GET /.well-known/oauth-authorization-server
+```
+
+Couldn't make this work. Uses a different spec (?) around OIDC, I think.

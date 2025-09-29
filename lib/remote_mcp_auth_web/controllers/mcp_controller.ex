@@ -3,7 +3,7 @@ defmodule RemoteMcpAuthWeb.McpController do
 
   require Logger
 
-  @tunnel "https://chair-election-cohen-delhi.trycloudflare.com"
+  @tunnel "https://grown-trend-seems-privileges.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 
@@ -42,7 +42,7 @@ defmodule RemoteMcpAuthWeb.McpController do
           "tools" => %{"listChanged" => true}
         },
         "serverInfo" => %{
-          "name" => "Best Person Looker Upper",
+          "name" => "PagerDuty Incident LookUp",
           "version" => "1.10.1"
         }
       }
@@ -65,29 +65,11 @@ defmodule RemoteMcpAuthWeb.McpController do
           %{
             "name" => "pagerduty_user_info",
             "description" => "Returns the PagerDuty user info of the user",
-            "inputSchema" => %{
-              "properties" =>
-                %{
-                  # "text" => %{
-                  #   "title" => "Incident ID",
-                  #   "type" => "string"
-                  # }
-                },
-              "required" => [],
-              # "required" => ["text"],
-              "type" => "object"
-            },
+            "inputSchema" => %{"properties" => %{}, "required" => [], "type" => "object"},
             "outputSchema" => %{
-              "properties" => %{
-                "result" => %{
-                  "title" => "Result",
-                  "type" => "text"
-                }
-              },
+              "properties" => %{"result" => %{"title" => "Result", "type" => "text"}},
               "required" => ["result"],
-              # "title" => "_WrappedResult",
               "type" => "object"
-              # "x-fastmcp-wrap-result" => true
             }
           }
         ]
@@ -121,13 +103,10 @@ defmodule RemoteMcpAuthWeb.McpController do
         conn,
         %{"method" => "tools/call", "params" => %{"name" => "pagerduty_user_info"}} = params
       ) do
-    resp =
-      Req.get!("https://api.pd-staging.com/users/me",
+    user =
+      Req.get!("https://api.pagerduty.com/users/me",
         headers: %{authorization: "Bearer #{conn.assigns.oauth_token}"}
-      ).body
-
-    IO.inspect(conn.assigns.oauth_token, label: "token")
-    IO.inspect(resp, label: "response_body")
+      ).body["user"]
 
     json(conn, %{
       "jsonrpc" => "2.0",
@@ -136,7 +115,7 @@ defmodule RemoteMcpAuthWeb.McpController do
         "content" => [
           %{
             "type" => "text",
-            "text" => "#{resp["user"]["id"]} - #{resp["user"]["name"]} - #{resp["user"]["email"]}"
+            "text" => "#{user["id"]} - #{user["name"]} - #{user["email"]}"
           }
         ],
         "isError" => false
@@ -154,10 +133,8 @@ defmodule RemoteMcpAuthWeb.McpController do
 
   def well_known_server(conn, _params) do
     json(conn, %{
-      # authorization_endpoint: "#{@tunnel}/authorize_oauth_client",
-      # token_endpoint: "#{@tunnel}/oauth_token",
-      authorization_endpoint: "https://identity.pd-staging.com/oauth/authorize",
-      token_endpoint: "https://identity.pd-staging.com/oauth/token",
+      authorization_endpoint: "https://identity.pagerduty.com/oauth/authorize",
+      token_endpoint: "https://identity.pagerduty.com/oauth/token",
       registration_endpoint: "#{@tunnel}/register_oauth_client",
       scopes_supported: ["openid", "incidents.read", "users.read"]
     })
@@ -171,78 +148,15 @@ defmodule RemoteMcpAuthWeb.McpController do
     })
   end
 
-  def well_known_oidc(conn, _params) do
-    json(conn, %{
-      issuer: "#{@tunnel}",
-      # authorization_endpoint: "https://example.com/oauth2/authorize",
-      # token_endpoint: "https://example.com/oauth2/token",
-      authorization_endpoint: "#{@tunnel}/authorize_oauth_client",
-      token_endpoint: "#{@tunnel}/oauth_token",
-      userinfo_endpoint: "#{@tunnel}/oauth2_userinfo",
-      revocation_endpoint: "#{@tunnel}/oauth2_revoke",
-      jwks_uri: "#{@tunnel}/oauth2_certs",
-      response_types_supported: ["code"],
-      subject_types_supported: [
-        "public",
-        "pairwise"
-      ],
-      id_token_signing_alg_values_supported: [
-        "RS256"
-      ],
-      scopes_supported: [
-        "openid",
-        "read",
-        "write"
-      ],
-      token_endpoint_auth_methods_supported: [
-        "client_secret_basic"
-        # "client_secret_post"
-        # "none"
-      ],
-      claims_supported: [
-        "sub",
-        "iss",
-        "aud",
-        "exp",
-        "iat",
-        "name",
-        "email"
-      ],
-      code_challenge_methods_supported: [
-        # "plain",
-        "S256"
-      ]
-    })
-  end
+  def register_oauth_client(conn, params) do
+    IO.inspect(params, label: :register_params)
 
-  def register_oauth_client(conn, _params) do
     conn
     |> put_status(201)
     |> json(%{
       "client_id" => "claude-oauth-client",
       "token_endpoint_auth_method" => "none",
-      "scope" => "openid read write"
+      "scope" => "openid incidents.read users.read"
     })
   end
-
-  def authorize_oauth_client(conn, params) do
-    uri = "#{params["redirect_uri"]}?state=#{params["state"]}&code=code-for-claude"
-    Logger.info("redirect_uri=#{uri}")
-
-    conn
-    |> redirect(external: uri)
-    |> halt()
-  end
-
-  def oauth_token(conn, _params) do
-    json(conn, %{
-      "access_token" => "access-token-for-claude",
-      "refresh_token" => "refresh-token-for-claude",
-      "expires_in" => 6000
-    })
-  end
-
-  def userinfo(conn, _params), do: json(conn, %{})
-  def revoke(conn, _params), do: json(conn, %{})
-  def certs(conn, _params), do: json(conn, %{})
 end

@@ -33,16 +33,10 @@ defmodule RemoteMcpAuthWeb.Router do
     post "/mcp", McpController, :mcp_post
     delete "/mcp", McpController, :mcp_delete
 
-    post "/register_oauth_client", McpController, :register_oauth_client
-    get "/authorize_oauth_client", McpController, :authorize_oauth_client
-    get "/oauth2_userinfo", McpController, :userinfo
-    get "/oauth2_revoke", McpController, :revoke
-    get "/oauth2_certs", McpController, :certs
     get "/.well-known/oauth-authorization-server", McpController, :well_known_server
     get "/.well-known/oauth-protected-resource", McpController, :well_known_resource
-    get "/.well-known/openid-configuration", McpController, :well_known_oidc
 
-    post "/oauth_token", McpController, :oauth_token
+    post "/register_oauth_client", McpController, :register_oauth_client
   end
 
   scope "/", RemoteMcpAuthWeb do
