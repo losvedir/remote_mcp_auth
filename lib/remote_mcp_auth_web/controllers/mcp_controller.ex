@@ -3,15 +3,15 @@ defmodule RemoteMcpAuthWeb.McpController do
 
   require Logger
 
-  @tunnel "https://s-thinks-luis-roads.trycloudflare.com"
+  @tunnel "https://chair-election-cohen-delhi.trycloudflare.com"
 
   plug :check_authorization when action in [:mcp_post, :mcp_get]
 
   def check_authorization(conn, _) do
     case get_req_header(conn, "authorization") do
-      ["Bearer access-token-for-claude"] ->
+      ["Bearer " <> tok] ->
         Logger.info("authorized request")
-        conn
+        assign(conn, :oauth_token, tok)
 
       _ ->
         Logger.info("unauthorized request")
@@ -63,30 +63,31 @@ defmodule RemoteMcpAuthWeb.McpController do
       "result" => %{
         "tools" => [
           %{
-            "name" => "best_person",
-            "description" =>
-              "Returns the best person whose name begins with the provided string (or not)",
+            "name" => "pagerduty_user_info",
+            "description" => "Returns the PagerDuty user info of the user",
             "inputSchema" => %{
-              "properties" => %{
-                "text" => %{
-                  "title" => "Text",
-                  "type" => "string"
-                }
-              },
-              "required" => ["text"],
+              "properties" =>
+                %{
+                  # "text" => %{
+                  #   "title" => "Incident ID",
+                  #   "type" => "string"
+                  # }
+                },
+              "required" => [],
+              # "required" => ["text"],
               "type" => "object"
             },
             "outputSchema" => %{
               "properties" => %{
                 "result" => %{
                   "title" => "Result",
-                  "type" => "string"
+                  "type" => "text"
                 }
               },
               "required" => ["result"],
-              "title" => "_WrappedResult",
-              "type" => "object",
-              "x-fastmcp-wrap-result" => true
+              # "title" => "_WrappedResult",
+              "type" => "object"
+              # "x-fastmcp-wrap-result" => true
             }
           }
         ]
@@ -116,7 +117,18 @@ defmodule RemoteMcpAuthWeb.McpController do
     })
   end
 
-  def mcp_post(conn, %{"method" => "tools/call"} = params) do
+  def mcp_post(
+        conn,
+        %{"method" => "tools/call", "params" => %{"name" => "pagerduty_user_info"}} = params
+      ) do
+    resp =
+      Req.get!("https://api.pd-staging.com/users/me",
+        headers: %{authorization: "Bearer #{conn.assigns.oauth_token}"}
+      ).body
+
+    IO.inspect(conn.assigns.oauth_token, label: "token")
+    IO.inspect(resp, label: "response_body")
+
     json(conn, %{
       "jsonrpc" => "2.0",
       "id" => params["id"],
@@ -124,7 +136,7 @@ defmodule RemoteMcpAuthWeb.McpController do
         "content" => [
           %{
             "type" => "text",
-            "text" => "Gabe, no matter the starting letter."
+            "text" => "#{resp["user"]["id"]} - #{resp["user"]["name"]} - #{resp["user"]["email"]}"
           }
         ],
         "isError" => false
@@ -142,9 +154,12 @@ defmodule RemoteMcpAuthWeb.McpController do
 
   def well_known_server(conn, _params) do
     json(conn, %{
-      authorization_endpoint: "#{@tunnel}/authorize_oauth_client",
-      token_endpoint: "#{@tunnel}/oauth_token",
-      registration_endpoint: "#{@tunnel}/register_oauth_client"
+      # authorization_endpoint: "#{@tunnel}/authorize_oauth_client",
+      # token_endpoint: "#{@tunnel}/oauth_token",
+      authorization_endpoint: "https://identity.pd-staging.com/oauth/authorize",
+      token_endpoint: "https://identity.pd-staging.com/oauth/token",
+      registration_endpoint: "#{@tunnel}/register_oauth_client",
+      scopes_supported: ["openid", "incidents.read", "users.read"]
     })
   end
 
@@ -152,10 +167,50 @@ defmodule RemoteMcpAuthWeb.McpController do
     json(conn, %{
       "resource" => "#{@tunnel}/mcp",
       "authorization_servers" => [@tunnel],
-      "scopes_supported" => [
+      "scopes_supported" => ["openid", "incidents.read", "users.read"]
+    })
+  end
+
+  def well_known_oidc(conn, _params) do
+    json(conn, %{
+      issuer: "#{@tunnel}",
+      # authorization_endpoint: "https://example.com/oauth2/authorize",
+      # token_endpoint: "https://example.com/oauth2/token",
+      authorization_endpoint: "#{@tunnel}/authorize_oauth_client",
+      token_endpoint: "#{@tunnel}/oauth_token",
+      userinfo_endpoint: "#{@tunnel}/oauth2_userinfo",
+      revocation_endpoint: "#{@tunnel}/oauth2_revoke",
+      jwks_uri: "#{@tunnel}/oauth2_certs",
+      response_types_supported: ["code"],
+      subject_types_supported: [
+        "public",
+        "pairwise"
+      ],
+      id_token_signing_alg_values_supported: [
+        "RS256"
+      ],
+      scopes_supported: [
         "openid",
         "read",
         "write"
+      ],
+      token_endpoint_auth_methods_supported: [
+        "client_secret_basic"
+        # "client_secret_post"
+        # "none"
+      ],
+      claims_supported: [
+        "sub",
+        "iss",
+        "aud",
+        "exp",
+        "iat",
+        "name",
+        "email"
+      ],
+      code_challenge_methods_supported: [
+        # "plain",
+        "S256"
       ]
     })
   end
@@ -164,10 +219,9 @@ defmodule RemoteMcpAuthWeb.McpController do
     conn
     |> put_status(201)
     |> json(%{
-      "client_id" => "claude-ai-oauth-client-v2",
-      "client_secret" => "claude-ai-oauth-secret",
-      "token_endpoint_auth_method" => "client_secret_post",
-      "scope" => "scope1 scope2"
+      "client_id" => "claude-oauth-client",
+      "token_endpoint_auth_method" => "none",
+      "scope" => "openid read write"
     })
   end
 
@@ -187,4 +241,8 @@ defmodule RemoteMcpAuthWeb.McpController do
       "expires_in" => 6000
     })
   end
+
+  def userinfo(conn, _params), do: json(conn, %{})
+  def revoke(conn, _params), do: json(conn, %{})
+  def certs(conn, _params), do: json(conn, %{})
 end

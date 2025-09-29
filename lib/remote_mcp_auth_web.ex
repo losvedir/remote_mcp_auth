@@ -43,7 +43,7 @@ defmodule RemoteMcpAuthWeb do
         layouts: [html: RemoteMcpAuthWeb.Layouts]
 
       import Plug.Conn
-      import RemoteMcpAuthWeb.Gettext
+      use Gettext, backend: RemoteMcpAuthWeb.Gettext
 
       unquote(verified_routes())
     end
@@ -85,7 +85,7 @@ defmodule RemoteMcpAuthWeb do
       import Phoenix.HTML
       # Core UI components and translation
       import RemoteMcpAuthWeb.CoreComponents
-      import RemoteMcpAuthWeb.Gettext
+      use Gettext, backend: RemoteMcpAuthWeb.Gettext
 
       # Shortcut for generating JS commands
       alias Phoenix.LiveView.JS

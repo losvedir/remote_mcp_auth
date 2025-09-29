@@ -20,5 +20,5 @@ defmodule RemoteMcpAuthWeb.Gettext do
 
   See the [Gettext Docs](https://hexdocs.pm/gettext) for detailed usage.
   """
-  use Gettext, otp_app: :remote_mcp_auth
+  use Gettext.Backend, otp_app: :remote_mcp_auth
 end

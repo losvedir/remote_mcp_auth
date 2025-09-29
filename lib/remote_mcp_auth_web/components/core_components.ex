@@ -17,7 +17,7 @@ defmodule RemoteMcpAuthWeb.CoreComponents do
   use Phoenix.Component
 
   alias Phoenix.LiveView.JS
-  import RemoteMcpAuthWeb.Gettext
+  use Gettext, backend: RemoteMcpAuthWeb.Gettext
 
   @doc """
   Renders a modal.
